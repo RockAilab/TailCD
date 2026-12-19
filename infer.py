@@ -177,14 +177,22 @@ def main():
 
     for sc in args.scenes:
         band_path = args.data_dir / f"{sc}_bands.npz"
+        xy_dir = args.data_dir / sc
         weight_path = args.weights_dir / f"{sc}.npz"
-        if not band_path.exists():
-            raise FileNotFoundError(f"Missing data file: {band_path}. Download TailCD_data.zip from README.")
         if not weight_path.exists():
             raise FileNotFoundError(f"Missing weight file: {weight_path}.")
 
-        with np.load(band_path) as bz:
-            x, y = bz["x"], bz["y"]
+        if band_path.exists():
+            with np.load(band_path) as bz:
+                x, y = bz["x"], bz["y"]
+        elif (xy_dir / "x.npy").exists() and (xy_dir / "y.npy").exists():
+            x = np.load(xy_dir / "x.npy")
+            y = np.load(xy_dir / "y.npy")
+        else:
+            raise FileNotFoundError(
+                f"Missing data for {sc}: expected {band_path} or {xy_dir}/{{x,y}}.npy. "
+                "Download TailCD_Data from the Google Drive link in README.md."
+            )
         pred, score, info = infer_scene(x, y, weight_path)
         np.savez_compressed(args.out_dir / f"{sc}_pred.npz", pred=pred.astype(np.uint8), score=score.astype(np.float32))
 
